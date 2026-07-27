@@ -1,0 +1,191 @@
+---
+title: "Workstream Economic Specifications"
+format:
+  html:
+    embed-resources: true
+    page-layout: full
+    toc: true
+    toc-location: left
+    toc-title: "Contents"
+    fontsize: 0.95em
+---
+
+# System Mapping
+
+## Player Mapping
+
+### 1. Project Manager
+
+| Dimension | Description |
+|-------------------|-----------------------------------------------------|
+| **Actions** | Create project with goals and metadata; define task specifications, quality thresholds, and review rubrics; set reward budgets and deadlines; define policies (claim rules, review rules, dispute rules); accept/reject final deliverables; dispute review outcomes if they appear incorrect; rate contributors and reviewers post-task. |
+| **Information** | Project goals and requirements; task definitions and expected difficulty; review rubrics and quality thresholds; submission statuses and review outcomes for own projects; contributor and reviewer reputation scores; dispute history; overall project throughput and cost metrics. |
+| **Maximize** | Quality-adjusted task completions per unit of budget spent; contributor reliability; reviewer accuracy; throughput (tasks completed per time period); fairness and contributor retention. |
+| **Minimize** | Low-quality or fraudulent submissions; review errors and disputes; project timeline overruns; abuse of reward pool by colluding parties. |
+| **Constraints** | Must escrow total reward budget before tasks go live; project reputation may gate ability to post high-value tasks; limited to defined policies (cannot arbitrarily change rules mid-task); may have maximum concurrent tasks or projects. |
+| **Observability** | All actions should be logged: `project.created`, `task.created`, `task.funded`, `policy.updated`, `project.dispute_raised`, `contributor.rated`, `reviewer.rated`. |
+
+------------------------------------------------------------------------
+
+### 2. Human-Agent Contributor
+
+| Dimension | Description |
+|-------------------|-----------------------------------------------------|
+| **Actions** | Browse and filter available tasks; claim task (locks it, possibly stakes tokens); execute work (with or without AI assistance); gather evidence of work done; submit work packet (files, text, links, evidence); attest whether AI was used and at what delegation level; revise and resubmit if rejected; dispute review outcome; abandon task (forfeits stake if applicable); view own reputation, reward balance, and history; explicitly affirms all required attestation. |
+| **Information** | Task description, requirements, quality threshold, reward, deadline, required reputation; own reputation score and history; ***own stake balance and reward balance***; status of claimed tasks; reviewer feedback (after review); checker/presubmission validation results; applicable policies and guides; specific attestation required |
+| **Maximize** | Expected reward per unit of (time + compute + effort); reputation growth to access higher-value tasks; learning and skill development. |
+| **Minimize** | Risk of rejection and stake slashing; idle time; effort expended on tasks unlikely to pass review. |
+| **Constraints** | Maximum concurrent claimed tasks (rate limit); minimum reputation to claim certain tasks; stake requirement (must lock tokens to claim); time limit to submit after claiming; human effort budget (finite time, fatigue); AI compute budget if using AI tools; must attest AI usage if required by policy. |
+| **Observability** | `task.viewed`, `task.claimed`, `task.abandoned`, `submission.created`, `submission.revised`, `review.disputed` (by contributor), `ai_attestation.recorded`. |
+
+------------------------------------------------------------------------
+
+### 3. Reviewer
+
+| Dimension | Description |
+|-------------------|-----------------------------------------------------|
+| **Actions** | Accept or be assigned review tasks; examine submission packet (work product, evidence, checker outputs); validate checker results; evaluate against review rubric and policies; assign quality score and binary verdict (accept/reject); provide review rationale; abstain or recuse from review (conflict of interest); participate in multi-reviewer consensus; appeal other reviewers' scores in dispute resolution. |
+| **Information** | Submission packet (work product, evidence, AI attestation, checker outputs); task requirements, quality threshold, and review rubric; contributor reputation (if not blinded); own reviewer reputation and stake balance; other reviewers' scores (in consensus mechanisms, after submission); policies and guidelines. |
+| **Maximize** | Review accuracy (alignment with ground truth or oracle); review consistency (agreement with other honest reviewers); reward for accurate reviewing. |
+| **Minimize** | Review effort and time; risk of false decisions (accepting bad work, rejecting good work); stake slashing from inaccurate reviews. |
+| **Constraints** | Cannot review own submissions; cannot review submissions from projects where they are a contributor (conflict of interest); stake at risk (slashed for inaccurate reviews); maximum concurrent review assignments; time limit to complete review; must follow review rubric (cannot invent criteria). |
+| **Observability** | `review.assigned`, `review.submitted`, `review.abstained`, `review.recused`, `review.appealed`, `review.consensus_participated`. |
+
+------------------------------------------------------------------------
+
+### 4. Operator / Admin
+
+| Dimension | Description |
+|-----------------|-------------------------------------------------------|
+| **Actions** | Audit system events and agent behavior; override review decisions in exceptional cases (with logged justification); reconcile disputes that cannot be resolved automatically; adjust mechanism parameters (reward curves, staking requirements, slash thresholds) within governance limits; suspend or ban malicious agents; manage spot-check oracle tasks; upgrade policies and rubrics. |
+| **Information** | Global audit logs (all events); system state (all tasks, submissions, reviews, disputes, balances); override history and justifications; agent reputation scores and flags; mechanism performance metrics; policy definitions. |
+| **Maximize** | System integrity and trustworthiness; uptime and reliability; fairness of outcomes; mechanism sustainability. |
+| **Minimize** | Abuse of the system by malicious agents; operational cost of manual interventions; frequency of required overrides (goal: mechanism handles most cases automatically). |
+| **Constraints** | Overrides must be logged and justified (cannot act arbitrarily); parameter changes within governance-defined bounds; may require multi-signature approval for major changes; limited by organizational policy and legal constraints. |
+| **Observability** | `admin.audit_performed`, `admin.override_applied`, `admin.dispute_resolved`, `admin.parameter_updated`, `admin.agent_suspended`, `admin.agent_banned`. |
+
+------------------------------------------------------------------------
+
+### 5. Future Reputation System (System Actor)
+
+| Dimension | Description |
+|----------------|--------------------------------------------------------|
+| **Actions** | Update reputation scores for all agents after each task/review cycle; compute reputation decay over time; gate task and review access based on reputation thresholds; provide reputation scores to other system components on request; flag anomalous reputation patterns (e.g., rapid gains suggesting collusion). |
+| **Information** | Complete contribution history per agent; review outcomes and quality scores; dispute outcomes; stake slashing events; task abandonment history; attestation history; operator overrides affecting agent. |
+| **Maximize** | Reputation accuracy (reflects true agent reliability and skill); manipulation resistance (no profitable way to inflate reputation artificially); predictive power (reputation correlates with future performance). |
+| **Minimize** | Reputation lag (delay before bad behavior is reflected); false positives (penalizing honest agents); whitewashing (agents discarding bad reputation by creating new identities). |
+| **Constraints** | Reputation updates must be deterministic given input events; decay function must be specified; must not expose personally identifiable information if anonymity is required; Sybil resistance requires identity binding mechanism. |
+| **Observability** | `reputation.updated`, `reputation.decayed`, `reputation.gate_enforced`, `reputation.anomaly_flagged`. |
+
+------------------------------------------------------------------------
+
+### 6. Future Payment System (System Actor)
+
+| Dimension | Description |
+|----------------|--------------------------------------------------------|
+| **Actions** | Calculate rewards based on contribution outcomes and review scores; distribute rewards to contributors and reviewers; **process stake slashing and returns**; hold rewards in escrow during disputes; enforce budget constraints (no payout exceeds escrowed amount). |
+| **Information** | Funding rules and reward functions; contribution outcomes (accepted/rejected, quality scores); agent reputation scores; available budget per task/project; staking balances; dispute status. |
+| **Maximize** | Value generated per unit of reward distributed; alignment between reward and true contribution quality. |
+| **Minimize** | Reward leakage (paying for low-quality or fraudulent work); payout delays; reward calculation errors. |
+| **Constraints** | Total payouts ≤ escrowed budget; reward function must be specified and immutable per task cycle; must integrate with external payment rails if using real currency; regulatory compliance for financial transactions. |
+| **Observability** | `reward.calculated`, `reward.distributed`, `stake.slashed`, `stake.returned`, `escrow.funded`, `escrow.released`. |
+
+------------------------------------------------------------------------
+
+## Event Model
+
+| Event | Actor | Object | Evidence Produced | Verifiable? | Economic Signal |
+|------------|------------|------------|------------|------------|------------|
+| `project.created` | Project Manager | Project | `{project_id, creator_id, title, description, metadata, timestamp}` | Yes (signed) | New work available; budget commitment expected |
+| `task.created` | Project Manager | Task | `{task_id, project_id, description, difficulty_estimate, quality_threshold, reward_budget, deadline, required_reputation, review_type, policy_ref, timestamp}` | Yes (signed) | Unit of work defined; reward and quality expectations set |
+| `task.funded` | Project Manager | Task | `{task_id, amount, escrow_tx_id, timestamp}` | Very High (escrow) | Budget locked; rewards are real and available |
+| `task.status_changed` | System / Contributor / Reviewer | Task | `{task_id, old_status, new_status, triggering_event_id, timestamp}` | Yes (system-derived) | Workflow progress; state transitions trigger downstream events |
+| `task.claimed` | Contributor | Task | `{task_id, contributor_id, stake_amount, timestamp}` | Yes (signed, stake escrowed) | Commitment signal; WorkSession clock starts |
+| `task.abandoned` | Contributor | Task | `{task_id, contributor_id, reason, stake_forfeited, timestamp}` | Yes (signed) | Reliability signal; may trigger reputation penalty |
+| `presubmission.check_ran` | System (Checker) | Submission (draft) | `{submission_id, checker_id, check_results, passed, timestamp}` | Yes (system) | Automated quality gate; pre-filters obviously bad work |
+| `submission.created` | Contributor | Submission | `{submission_id, task_id, contributor_id, work_ref, evidence_refs, ai_attestation, timestamp}` | Yes (signed) | Work product delivered; triggers review assignment |
+| `submission.revised` | Contributor | Submission | `{submission_id, revision_number, delta_ref, timestamp}` | Yes (signed) | Responsiveness signal; may affect final quality score |
+| `submission.finalized` | Contributor or System | Submission | `{submission_id, timestamp}` | Yes | Submission locked; no further edits; review can proceed |
+| `prereview.gate_started` | System | Review Cycle | `{review_cycle_id, submission_id, timestamp}` | Yes (system) | Review process initiated |
+| `prereview.gate_passed` | System | Review Cycle | `{review_cycle_id, passed, failure_reason (if any), timestamp}` | Yes (system) | Submission meets minimum bar for human review |
+| `review.assigned` | System | Review | `{review_id, review_cycle_id, reviewer_id, submission_id, timestamp}` | Yes (system) | Reviewer selected; accountability assigned |
+| `review.submitted` | Reviewer | Review | `{review_id, submission_id, reviewer_id, quality_score, verdict, rationale, timestamp}` | Yes (signed) | Quality signal; basis for reward and reputation update |
+| `review.abstained` | Reviewer | Review | `{review_id, reviewer_id, reason, timestamp}` | Yes (signed) | Reviewer unavailability; may trigger reassignment |
+| `review.recused` | Reviewer | Review | `{review_id, reviewer_id, conflict_reason, timestamp}` | Yes (signed) | Conflict of interest declared; integrity signal |
+| `review.consensus_formed` | System | Review Cycle | `{review_cycle_id, reviewers[], scores[], consensus_score, agreement_metric, timestamp}` | Yes (system-derived) | Aggregated quality signal; reduces individual reviewer influence |
+| `review.disputed` | Contributor / Project Manager / Reviewer | Review | `{dispute_id, review_id, disputer_id, reason, evidence_refs, timestamp}` | Yes (signed) | Disagreement signal; triggers escalation |
+| `dispute.resolved` | Operator / System | Dispute | `{dispute_id, resolution, final_verdict, rationale, resolver_id, timestamp}` | Yes (signed) | Ground truth determination; feeds back into reviewer accuracy |
+| `admin.override_applied` | Operator | Review / Dispute | `{override_id, target_event_id, old_value, new_value, justification, operator_id, timestamp}` | Yes (signed, logged immutably) | Exceptional intervention; auditable; should be rare |
+| `agent.reputation_updated` | Reputation System | Agent Profile | `{agent_id, old_score, new_score, triggering_events[], timestamp}` | Yes (system) | Aggregated reliability and skill signal |
+| `stake.slashed` | System (Payment) | Stake Account | `{agent_id, amount, reason, triggering_event_id, timestamp}` | Very High (system-enforced) | Penalty for bad behavior; strongest disincentive |
+| `stake.returned` | System (Payment) | Stake Account | `{agent_id, amount, task_id, timestamp}` | Very High (system-enforced) | Successful completion; stake returned |
+| `reward.calculated` | Payment System | Reward | `{reward_id, agent_id, task_id, amount, formula_ref, inputs{}, timestamp}` | Yes (system) | Reward determination; auditable |
+| `reward.distributed` | Payment System | Reward | `{reward_id, agent_id, amount, tx_id, timestamp}` | Very High (payment rail) | Actual value transfer; terminal economic event |
+| `submission.attested` | Contributor | Submission | `{submission_id, contributor_id, attestation_terms[], signature, timestamp}` | Yes (signed) | Binding commitment; false attestations = slashable offense |
+
+------------------------------------------------------------------------
+
+## Task Status State Machine
+```{mermaid}
+%%{init: {'theme': 'default'}}%%
+flowchart TD
+    draft --> screening --> ready --> claimed --> in_progress --> submitted --> prereview --> under_review --> accepted
+
+    subgraph outcomes [" "]
+        direction TB
+        disputed --> resolved
+        rejected
+    end
+
+    under_review --> disputed
+    under_review --> rejected
+    resolved --> accepted
+    resolved --> rejected
+
+    subgraph exits [" "]
+        direction TB
+        abandoned
+        expired
+    end
+
+    claimed --> abandoned
+    in_progress --> abandoned
+
+    ready -.time exceeded.-> expired
+    claimed -.time exceeded.-> expired
+    in_progress -.time exceeded.-> expired
+    submitted -.time exceeded.-> expired
+    prereview -.time exceeded.-> expired
+    under_review -.time exceeded.-> expired
+
+    classDef terminal fill:#e8f5e9,stroke:#2e7d32,stroke-width:1px
+    classDef failure fill:#fdecea,stroke:#c62828,stroke-width:1px
+    class accepted terminal
+    class rejected,abandoned,expired failure
+```
+
+This state machine should be enforced by the system, with each transition producing a `task.status_changed` event.
+
+## Hidden Variables
+
+- Effort
+
+- Intent (for contributors and reviewers; visible for Project Manager)
+
+- Creativity
+
+- Coordination
+
+- True Skill and Competence
+
+- Reviewer Bias
+
+## Assumptions
+
+- Identity Tracking: Contributor identities (both human and AI) are distinct and actively tracked across all projects, tasks, and events
+
+- Event Timestamp: All events are sequentially timestamped.
+
+- Nomenclauture: The current names for agents, events and actions are influenced by discussion by the economics team, the Workstream API drill report, and discussions with the Workstream developer. Terms will be standardized before reaching production.
+
+- Specification Status: The economic models and specification outlined here are tentative.
