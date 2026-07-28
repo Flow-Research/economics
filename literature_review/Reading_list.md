@@ -3,10 +3,10 @@ https://people.duke.edu/~qc2/BA532/1991%20JLEO%20Holmstrom%20Milgrom.pdf
 
 **Note**: This paper matters for Flow Ecosystem because task output splits along the lines that Holmstrom and Milgrom analyses and models. If volume/throughput is easy to measure, and quality isn't, the reward focuses on volume without separating who's accountable for what, agents (especially AI agents with no cost of risk aversion) will optimise straight for measurable throughput at quality's expense.
 
-3. Horton and Chilton 2010. Labour Economics of Paid Crowdsourcing
+2. Horton and Chilton 2010. Labour Economics of Paid Crowdsourcing
 https://arxiv.org/abs/1001.0627
 
-4. Resnick et al. 2000. Reputation Systems
+3. Resnick et al. 2000. Reputation Systems
 https://cs.uwaterloo.ca/~klarson/teaching/F04-886/papers/p45-resnick.pdf 
 
 5. Dellarocas (2003). The Digitization of Word of Mouth: Promise and Challenges of Online Feedback Mechanisms
