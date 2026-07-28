@@ -80,4 +80,9 @@ https://www.bittensor.com/academia
 Framework: https://eips.ethereum.org/EIPS/eip-8183
 Forum discussion: https://ethereum-magicians.org/t/erc-8183-agentic-commerce/27902
 
+27. Rauba, Cepenas, Schaar 2026. MultiAgent Systems Should be Treated as Principal-Agent Problems
+https://arxiv.org/pdf/2601.23211
+
+28. Guo et al. 2026. Are your Agents Upward Deceivers?
+https://arxiv.org/abs/2512.04864
 
