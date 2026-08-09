@@ -10,7 +10,7 @@ relevance_score: 5
 ---
 
 ## One-Sentence Summary
-They are solving the multitask incentive design problem when ana agent's job has several tasks, and the tasks differs in how easy they are to measure, a simple "pay for measured performance" fails to reward the unmeasured task and actively destroys effort on it. They posit that redesigning the job itself by separating tasks across different agents so each agent's role is homogenous that you can pay per piece or pay a flat rate.
+They are solving the multitask incentive design problem when an agent's job has several tasks, and the tasks differs in how easy they are to measure, a simple "pay for measured performance" fails to reward the unmeasured task and actively destroys effort on it. They posit that redesigning the job itself by separating tasks across different agents so each agent's role is homogenous that you can pay per piece or pay a flat rate.
 
 ## Relevance to Our System
 This paper matters for Flow Ecosystem because task output splits along the lines that Holmstrom and Milgrom analyses and models. If volume/throughput/speed is easy to measure, and quality isn't, the reward focuses on volume without separating who's accountable for what, agents (especially AI agents with no cost of risk aversion) will optimise straight for measurable throughput at quality's expense.
@@ -19,7 +19,7 @@ This paper matters for Flow Ecosystem because task output splits along the lines
 **Section 2 (base model)**
 - t = (t₁,...,tₙ): agent's effort vector, one-time choice
 - C(t): agent's private cost of effort — strictly convex
-- B(t): principal's gross benefit — strictly concave (not convex — your original note)
+- B(t): principal's gross benefit — strictly concave 
 - x = μ(t) + ε: vector of signals; μ: ℝⁿ₊ → ℝᵏ, concave; ε ~ N(0,Σ)
 - Σ: covariance matrix of noise
 - w(x) = αᵀx + β: linear compensation contract
