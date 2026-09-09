@@ -1,0 +1,283 @@
+---
+title: "Flow Point System"
+format:
+ html:
+  toc: true
+  code-fold: true
+  code-summary: "Show code"
+  embed-resources: false
+  html-math-method: katex
+jupyter: python3
+
+project: 
+ type: website
+ output-dir: docs
+ render:
+  - analysis.qmd
+
+execute:
+ echo: false
+ warning: false
+ message: false
+ freeze: auto
+
+---
+
+```{python}
+#| echo: false
+#| include: false
+
+import pandas as pd
+import numpy as np
+import plotly.express as px
+import plotly.graph_objects as go
+import plotly.io as pio
+from helpers import *
+engine = get_engine()
+```
+
+## The Existing Distribution
+
+## Total Points Issued
+
+```{python}
+#| echo: false
+
+query = """
+SELECT *
+FROM contributions
+LIMIT 3
+"""
+
+df = pd.read_sql(query,engine)
+df
+```
+
+```{python}
+#| echo: false
+pio.renderers.default = "notebook_connected" 
+query = """
+SELECT sum(points) as total_points
+FROM contributions
+"""
+df = pd.read_sql(query,engine)
+df
+```
+
+```{python}
+#| echo: false
+query = """
+SELECT workstream, sum(points) as total_points
+FROM contributions
+GROUP BY 1
+ORDER BY 2 DESC
+"""
+df = pd.read_sql(query,engine)
+fig = px.bar(df, x='workstream', y='total_points')
+fig.show()
+```
+
+```{python}
+#| echo: false
+query = """
+SELECT DATE(event_date, 'start of month') as month, sum(points) as total_points
+FROM contributions
+GROUP BY 1
+"""
+df = pd.read_sql(query,engine)
+fig = px.bar(df, x='month', y='total_points')
+fig.show()
+```
+
+```{python}
+#| echo: false
+query = """
+SELECT DATE(event_date, 'start of month') as month, source_type, sum(points) as total_points
+FROM contributions
+GROUP BY 1,2
+"""
+df = pd.read_sql(query,engine)
+fig = px.bar(df, x='month', y='total_points', color='source_type', title='Monthly Issuance by Points Source')
+fig.show()
+```
+
+```{python}
+#| echo: false
+query = """
+SELECT DATE(event_date, 'start of month') as month, sum(points) as total_points
+FROM contributions
+GROUP BY 1
+"""
+df = pd.read_sql(query,engine)
+df['change'] = df['total_points'].pct_change()
+fig = px.line(df, x='month', y='change', title='Points Volatility')
+fig.update_layout(yaxis=dict(tickformat=".0%"))
+fig.show()
+```
+
+```{python}
+#| echo: false
+query = """
+SELECT DATE(event_date, 'start of month') as month, sum(points) as monthly_points
+FROM contributions
+GROUP BY 1
+"""
+df = pd.read_sql(query,engine)
+avg_points = df['monthly_points'].mean()
+median_points = df['monthly_points'].median()
+
+print(f"Average Points Distributed Monthly: {avg_points}")
+print(f"Median Points Distributed Monthly: {median_points}")
+```
+
+## Points Model
+
+### Initial Setup
+
+$C_t =C_0(1-d)^t$
+
+where:
+
+- $C_0$ = initial monthly cap: **7.5k, 10k, 12k, 15k, 20k**
+
+- $d$ = monthly deflation rate
+
+- $C_t$ = maximum points issuable in a month
+
+Then actual issuance is:
+
+$$I_t = min(D_t, C_t)$$
+
+where $D_t$ is the observed monthly demand/contribution points.
+
+### Reserve
+
+Suppose a fixed fraction of the monthly cap is reserved for future contribution:
+
+Let $R_t$ be the current reserve amount.
+$$R_t = C_t - I_t $$
+
+We start with 5 suggested caps, an 3 deflation rates, making 15 scenarios.
+
+### Simulating the Model
+
+```{python}
+#| echo: false
+#simulate new demand rate
+query = """
+SELECT DATE(event_date, 'start of month') as month, sum(points) as historical
+FROM contributions
+GROUP BY 1
+order by month
+"""
+df = pd.read_sql(query,engine)
+mean = df['historical'].mean()
+std = df['historical'].std()
+n_months = 12
+n_simulations = 1000
+seed = 200
+rng = np.random.default_rng(seed)
+simulated_demand = rng.choice(df['historical'], size=(n_simulations, n_months),
+replace = True)
+
+# suggested monthly cap
+caps = [7500, 10000, 12000, 15000, 20000]
+deflation_rates = [0, 0.02, 0.05] 
+months = 12
+
+results = []
+
+for cap in caps:
+  for d in deflation_rates:
+
+    for sim in range(n_simulations):
+      monthly_demand = simulated_demand[sim]
+      total_distributed = 0
+
+      for month in range(months):
+        monthly_cap = cap * (1-d) ** month
+        demand = monthly_demand[month]
+        issued = min(demand, monthly_cap)
+        reserve_added = monthly_cap - issued
+        unmet_demand = max(demand - issued, 0)
+        results.append({
+          "simulation": sim,
+          "month": month + 1,
+          "demand": demand,
+          "cap": cap,
+          "deflation": d,
+          "monthly_cap": monthly_cap,
+          "issued": issued,
+          "reserve_added": reserve_added,
+          "unmet_demand": unmet_demand   
+        }) 
+results_df = pd.DataFrame(results)
+```
+
+### Cumulative Reserve
+```{python}
+results_df = results_df.sort_values(["cap", "deflation", "simulation", "month"])
+results_df["cumulative_reserve"] = (results_df.groupby(["cap", "deflation", "simulation"])["reserve_added"].cumsum())
+```
+
+### Scenario Summary
+```{python}
+summary = (
+    results_df
+    .groupby(["cap", "deflation", "simulation"])
+    .agg(
+        total_demand=("demand", "sum"),
+        total_issued=("issued", "sum"),
+        total_reserve=("reserve_added", "sum"),
+        total_unmet=("unmet_demand", "sum")
+    )
+    .reset_index()
+)
+
+summary["coverage"] = (
+    summary["total_issued"] / summary["total_demand"]
+)
+```
+
+### Simulations Aggregate
+```{python}
+final_summary = (
+    summary
+    .groupby(["cap", "deflation"])
+    .agg(
+        median_coverage=("coverage", "median"),
+        median_issued=("total_issued", "median"),
+        median_unmet=("total_unmet", "median")
+    )
+    .reset_index()
+)
+
+final_summary["coverage_pct"] = (
+    final_summary["median_coverage"] * 100
+)
+
+final_summary
+```
+
+### Comparative: 15 Scenarios
+The 15 scenarios are: 7500 at 0%, 2% and 5% monthly deflation, and the same rate for 10000, 12000, 15000, 20000 monthly cap. 
+
+```{python}
+plot_summary = final_summary.copy()
+
+plot_summary["policy"] = (
+    plot_summary["cap"].map(lambda x: f"{x/1000:.0f}k")
+    + " / "
+    + plot_summary["deflation"].map(lambda x: f"{x*100:.0f}%")
+)
+
+fig = px.bar(
+    plot_summary,
+    x="policy",
+    y="coverage_pct",
+    title="Demand coverage by issuance policy"
+)
+
+fig.show()
+
+```
